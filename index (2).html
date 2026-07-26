@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dialysis Case Taking Form</title>
+<style>
+  :root{
+    --bg: #F4F7F7;
+    --panel: #FFFFFF;
+    --ink: #16302E;
+    --ink-soft: #52706C;
+    --line: #D9E4E2;
+    --teal: #0F6E62;
+    --teal-deep: #0B4F47;
+    --teal-pale: #E4F1EE;
+    --amber: #C97A2B;
+    --red: #B4483A;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--sans);
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-attachment: fixed;
+    min-height:100vh;
+  }
+
+  .app{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+
+  /* ===== Header / vitals strip ===== */
+  header.top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:18px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .brand-mark{
+    width:40px;height:40px;border-radius:10px;
+    background:var(--teal-deep);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:22px;height:22px;}
+  .brand-text h1{
+    font-size:16px; margin:0; font-weight:700; letter-spacing:0.2px;
+  }
+  .brand-text p{
+    margin:0; font-size:12px; color:var(--ink-soft); font-family:var(--mono);
+  }
+  .patient-chip{
+    font-family:var(--mono);
+    font-size:11px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:6px 12px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .patient-chip b{color:var(--teal-deep);}
+
+  /* vitals strip = ECG progress */
+  .vitals-strip{
+    position:relative;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px 16px 10px;
+    margin-bottom:22px;
+    overflow:hidden;
+  }
+  .vitals-strip svg{display:block;width:100%;height:34px;}
+  .vitals-strip .trace{
+    fill:none; stroke:var(--teal); stroke-width:2;
+    stroke-dasharray:1000; stroke-dashoffset:1000;
+    transition: stroke-dashoffset 0.6s ease;
+  }
+  .step-meta{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-top:6px;
+  }
+  .step-meta .label{
+    font-size:11px; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--ink-soft); font-weight:600;
+  }
+  .step-meta .count{
+    font-family:var(--mono); font-size:11px; color:var(--teal-deep);
+  }
+
+  /* ===== Card / panel per section ===== */
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:28px 28px 24px;
+    box-shadow: 0 1px 2px rgba(15,110,98,0.04);
+    animation: rise 0.35s ease;
+  }
+  @keyframes rise{
+    from{opacity:0; transform:translateY(6px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .card .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--teal);
+    letter-spacing:0.06em;
+    margin:0 0 4px;
+  }
+  .card h2{
+    margin:0 0 4px;
+    font-size:21px;
+    font-weight:700;
+    color:var(--teal-deep);
+  }
+  .card .sub{
+    margin:0 0 22px;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+
+  /* ===== Form controls ===== */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap:16px 18px;
+  }
+  .grid.cols-3{grid-template-columns: repeat(3, 1fr);}
+  .grid.cols-4{grid-template-columns: repeat(4, 1fr);}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field.full{grid-column: 1 / -1;}
+  .field label{
+    font-size:11.5px; font-weight:600; color:var(--ink-soft);
+    text-transform:uppercase; letter-spacing:0.04em;
+  }
+  .field input[type=text],
+  .field input[type=number],
+  .field input[type=date],
+  .field input[type=time],
+  .field input[type=tel],
+  .field select,
+  .field textarea{
+    font-family:var(--sans);
+    font-size:14.5px;
+    padding:10px 12px;
+    border:1.5px solid var(--line);
+    border-radius:9px;
+    background:#FCFEFE;
+    color:var(--ink);
+    outline:none;
+    transition: border-color .15s ease, background .15s ease;
+    width:100%;
+  }
+  .field textarea{resize:vertical; min-height:80px; font-family:var(--sans); line-height:1.5;}
+  .field input:focus, .field select:focus, .field textarea:focus{
+    border-color:var(--teal);
+    background:#fff;
+    box-shadow:0 0 0 3px var(--teal-pale);
+  }
+  .desc-tag{
+    display:inline-block; font-family:var(--mono); font-size:10px;
+    background:var(--teal-pale); color:var(--teal-deep);
+    padding:2px 7px; border-radius:5px; margin-left:8px; letter-spacing:0.03em;
+  }
+  .check-tag{
+    display:inline-block; font-family:var(--mono); font-size:10px;
+    background:#FBEFE0; color:var(--amber);
+    padding:2px 7px; border-radius:5px; margin-left:8px; letter-spacing:0.03em;
+  }
+
+  /* radio pills (gender, opd/ipd, shift, type) */
+  .pillgroup{display:flex; flex-wrap:wrap; gap:8px;}
+  .pill{
+    position:relative;
+  }
+  .pill input{position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer;}
+  .pill span{
+    display:inline-block; padding:8px 14px; border:1.5px solid var(--line);
+    border-radius:20px; font-size:13px; color:var(--ink-soft); background:#FCFEFE;
+    transition: all .15s ease; cursor:pointer;
+  }
+  .pill input:checked + span{
+    background:var(--teal); border-color:var(--teal); color:#fff; font-weight:600;
+  }
+  .pill input:focus-visible + span{ box-shadow:0 0 0 3px var(--teal-pale); }
+
+  /* checklist grid (chief complaints, history, complications, consent) */
+  .checklist{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:10px;
+    margin-top:4px;
+  }
+  .chk{
+    display:flex; align-items:center; gap:9px;
+    border:1.5px solid var(--line); border-radius:10px;
+    padding:9px 12px; background:#FCFEFE; cursor:pointer;
+    transition: all .15s ease;
+    font-size:13.5px;
+  }
+  .chk:hover{border-color:var(--teal);}
+  .chk input{
+    width:17px; height:17px; accent-color:var(--teal); cursor:pointer; flex-shrink:0;
+  }
+  .chk.checked{ background:var(--teal-pale); border-color:var(--teal); font-weight:600; color:var(--teal-deep);}
+
+  /* section subheading inside a card */
+  .subhead{
+    display:flex; align-items:center; gap:8px;
+    font-size:13px; font-weight:700; color:var(--teal-deep);
+    text-transform:uppercase; letter-spacing:0.05em;
+    margin:22px 0 12px;
+  }
+  .subhead:first-of-type{margin-top:0;}
+  .subhead::before{
+    content:''; width:6px; height:6px; border-radius:50%; background:var(--teal);
+  }
+
+  /* dynamic table (monitoring / medicines) */
+  .dyn-table{width:100%; border-collapse:collapse; margin-top:6px;}
+  .dyn-table th{
+    text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:0.04em;
+    color:var(--ink-soft); padding:0 8px 8px; border-bottom:2px solid var(--line);
+  }
+  .dyn-table td{padding:5px 8px 5px 0;}
+  .dyn-table input{
+    width:100%; padding:8px 9px; border:1.5px solid var(--line); border-radius:7px;
+    font-size:13px; font-family:var(--sans); background:#FCFEFE;
+  }
+  .dyn-table input:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-pale);}
+  .row-remove{
+    background:none; border:none; color:var(--red); cursor:pointer; font-size:16px; padding:4px 8px;
+  }
+  .add-row-btn{
+    margin-top:10px; display:inline-flex; align-items:center; gap:6px;
+    background:var(--teal-pale); color:var(--teal-deep); border:1.5px dashed var(--teal);
+    padding:8px 14px; border-radius:9px; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .add-row-btn:hover{background:#d5ece7;}
+
+  /* ===== Nav footer ===== */
+  .nav-row{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:22px;
+  }
+  .btn{
+    font-family:var(--sans); font-size:14px; font-weight:600;
+    padding:11px 22px; border-radius:10px; border:1.5px solid transparent;
+    cursor:pointer; transition: all .15s ease; display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn-primary{background:var(--teal-deep); color:#fff;}
+  .btn-primary:hover{background:var(--teal);}
+  .btn-primary:disabled{background:#B9CAC7; cursor:not-allowed;}
+  .btn-ghost{background:transparent; border-color:var(--line); color:var(--ink-soft);}
+  .btn-ghost:hover{border-color:var(--teal); color:var(--teal-deep);}
+  .btn-ghost:disabled{opacity:0.35; cursor:not-allowed;}
+
+  /* stepper dots row (jump nav) */
+  .stepper{
+    display:flex; gap:5px; flex-wrap:wrap; margin-top:16px; justify-content:center;
+  }
+  .dot{
+    width:9px; height:9px; border-radius:50%; background:var(--line); cursor:pointer;
+    transition: all .15s ease; border:none; padding:0;
+  }
+  .dot.done{background:var(--teal);}
+  .dot.active{background:var(--teal-deep); width:22px; border-radius:5px;}
+
+  /* review page */
+  .review-block{margin-bottom:18px;}
+  .review-block h3{
+    font-size:12.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--teal);
+    margin:0 0 8px; border-bottom:1px solid var(--line); padding-bottom:6px;
+  }
+  .review-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:6px 14px; font-size:13px;}
+  .review-item{display:flex; flex-direction:column; gap:2px;}
+  .review-item .k{color:var(--ink-soft); font-size:10.5px; text-transform:uppercase; letter-spacing:.03em;}
+  .review-item .v{font-family:var(--mono); color:var(--ink); word-break:break-word;}
+  .review-item .v:empty::after{content:'—'; color:var(--line);}
+  .success-banner{
+    background:var(--teal-pale); border:1.5px solid var(--teal); border-radius:12px;
+    padding:16px 18px; margin-bottom:20px; display:flex; gap:12px; align-items:flex-start;
+  }
+  .success-banner svg{flex-shrink:0; margin-top:2px;}
+  .success-banner p{margin:0; font-size:13.5px; color:var(--teal-deep); line-height:1.5;}
+
+  @media (max-width:640px){
+    .grid, .grid.cols-3, .grid.cols-4{grid-template-columns:1fr;}
+    .checklist{grid-template-columns:1fr 1fr;}
+    .review-grid{grid-template-columns:1fr 1fr;}
+    .card{padding:20px 18px 18px;}
+    .patient-chip{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 21C12 21 4 14.5 4 9.2C4 6.3 6.3 4 9.1 4C10.7 4 12 4.8 12 4.8C12 4.8 13.3 4 14.9 4C17.7 4 20 6.3 20 9.2C20 14.5 12 21 12 21Z" stroke="white" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.5 11H8L9.5 8L11 14L12.5 10L14 12.5H19.5" stroke="#7FD9C9" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>Dialysis Case Taking</h1>
+        <p id="formSubtitle">NEW CASE RECORD</p>
+      </div>
+    </div>
+    <div class="patient-chip" id="patientChip">UHID — · No name yet</div>
+  </header>
+
+  <div class="vitals-strip">
+    <svg viewBox="0 0 700 34" preserveAspectRatio="none">
+      <path class="trace" id="ecgTrace" d="M0,17 L120,17 L135,4 L150,30 L165,17 L260,17 L275,8 L290,26 L305,17 L400,17 L415,4 L430,30 L445,17 L540,17 L555,8 L570,26 L585,17 L700,17"/>
+    </svg>
+    <div class="step-meta">
+      <span class="label" id="sectionLabel">Section 1 of 18</span>
+      <span class="count" id="progressCount">1 / 18</span>
+    </div>
+  </div>
+
+  <form id="caseForm" novalidate>
+    <div class="card" id="cardHost"></div>
+
+    <div class="nav-row">
+      <button type="button" class="btn btn-ghost" id="btnPrev">← Back</button>
+      <button type="button" class="btn btn-primary" id="btnNext">Continue →</button>
+    </div>
+
+    <div class="stepper" id="stepper"></div>
+  </form>
+
+</div>
+
+<script>
+/* ============================================================
+   SECTION DEFINITIONS — mirrors the paper Dialysis Case Taking Form
+   Each field has: id, label, type (text/number/date/time/select/radio/checklist/textarea/table)
+   ============================================================ */
+const SECTIONS = [
+  {
+    key:'identification', title:'Patient Identification', eyebrow:'SECTION 01',
+    sub:'Core identifiers used across every subsequent page of this record.',
+    fields:[
+      {type:'text', id:'uhid', label:'UHID', col:1},
+      {type:'text', id:'regNo', label:'Dialysis Registration No.', col:1},
+      {type:'text', id:'name', label:'Patient Name', col:2, full:true},
+      {type:'radio', id:'gender', label:'Gender', options:['Male','Female','Other']},
+      {type:'date', id:'dob', label:'Date of Birth'},
+      {type:'number', id:'age', label:'Age'},
+      {type:'tel', id:'mobile', label:'Mobile'},
+      {type:'text', id:'bloodGroup', label:'Blood Group'},
+      {type:'textarea', id:'address', label:'Address', full:true, isDescription:true},
+      {type:'text', id:'insurance', label:'Insurance / TPA'},
+      {type:'text', id:'nephrologist', label:'Nephrologist'},
+    ]
+  },
+  {
+    key:'visit', title:'Visit Details', eyebrow:'SECTION 02',
+    sub:'When, where and who is running today\'s session.',
+    fields:[
+      {type:'date', id:'visitDate', label:'Visit Date'},
+      {type:'time', id:'visitTime', label:'Time'},
+      {type:'number', id:'sessionNo', label:'Session No.'},
+      {type:'radio', id:'visitType', label:'Visit Type', options:['OPD','IPD']},
+      {type:'radio', id:'shift', label:'Shift', options:['Morning','Afternoon','Evening']},
+      {type:'text', id:'chairNo', label:'Chair No.'},
+      {type:'text', id:'machineNo', label:'Machine No.'},
+      {type:'text', id:'technician', label:'Technician'},
+      {type:'text', id:'nurse', label:'Nurse'},
+    ]
+  },
+  {
+    key:'complaints', title:'Chief Complaints', eyebrow:'SECTION 03',
+    sub:'Select every symptom that applies, then describe duration and severity.',
+    fields:[
+      {type:'checklist', id:'complaints', label:'Chief Complaints', full:true,
+        options:['Swelling of Legs','Breathlessness','Reduced Urine Output','Weakness','Vomiting','Nausea','Chest Pain','Fever','Weight Gain','High BP','Low BP']},
+      {type:'text', id:'complaintOther', label:'Other Complaint'},
+      {type:'text', id:'duration', label:'Duration'},
+      {type:'text', id:'severity', label:'Severity'},
+    ]
+  },
+  {
+    key:'presentIllness', title:'Present Illness', eyebrow:'SECTION 04',
+    sub:'Free-text narrative of how the current illness developed.',
+    fields:[
+      {type:'textarea', id:'presentIllness', label:'Describe Present Illness', full:true, isDescription:true, tall:true},
+    ]
+  },
+  {
+    key:'pastHistory', title:'Past Medical History', eyebrow:'SECTION 05',
+    sub:'Checklist of pre-existing conditions on record.',
+    fields:[
+      {type:'checklist', id:'pastHistory', label:'Past Medical History', full:true,
+        options:['Diabetes','Hypertension','CKD','AKI','Heart Disease','Stroke','TB','Asthma','Hep B','Hep C','HIV','Thyroid','Cancer','Liver Disease']},
+      {type:'text', id:'pastHistoryOther', label:'Other', full:true},
+    ]
+  },
+  {
+    key:'exam', title:'Physical Examination', eyebrow:'SECTION 06',
+    sub:'Vitals and system-wise findings recorded on arrival.',
+    fields:[
+      {type:'number', id:'height', label:'Height (cm)'},
+      {type:'number', id:'weightBefore', label:'Weight Before (kg)'},
+      {type:'number', id:'bmi', label:'BMI'},
+      {type:'text', id:'bp1', label:'BP'},
+      {type:'text', id:'pulse1', label:'Pulse'},
+      {type:'text', id:'temp1', label:'Temp'},
+      {type:'text', id:'rr1', label:'RR'},
+      {type:'text', id:'spo2_1', label:'SpO₂'},
+      {type:'text', id:'edema', label:'Edema'},
+      {type:'text', id:'pallor', label:'Pallor'},
+      {type:'text', id:'chest', label:'Chest'},
+      {type:'text', id:'heart', label:'Heart'},
+      {type:'text', id:'abdomen', label:'Abdomen'},
+      {type:'text', id:'neuro', label:'Neuro'},
+    ]
+  },
+  {
+    key:'labs', title:'Laboratory Results', eyebrow:'SECTION 07',
+    sub:'Most recent blood work and viral markers.',
+    fields:[
+      {type:'text', id:'hb', label:'Hb'},
+      {type:'text', id:'wbc', label:'WBC'},
+      {type:'text', id:'platelets', label:'Platelets'},
+      {type:'text', id:'urea', label:'Urea'},
+      {type:'text', id:'creatinine', label:'Creatinine'},
+      {type:'text', id:'sodium', label:'Sodium'},
+      {type:'text', id:'potassium', label:'Potassium'},
+      {type:'text', id:'calcium', label:'Calcium'},
+      {type:'text', id:'phosphorus', label:'Phosphorus'},
+      {type:'text', id:'albumin', label:'Albumin'},
+      {type:'text', id:'hbsag', label:'HBsAg'},
+      {type:'text', id:'hcv', label:'HCV'},
+      {type:'text', id:'hiv', label:'HIV'},
+    ]
+  },
+  {
+    key:'prescription', title:'Dialysis Prescription', eyebrow:'SECTION 08',
+    sub:'Modality and machine settings ordered for this session.',
+    fields:[
+      {type:'radio', id:'modality', label:'Modality', options:['Hemodialysis','SLED','CRRT'], full:true},
+      {type:'text', id:'dialyzer', label:'Dialyzer'},
+      {type:'text', id:'bloodFlow', label:'Blood Flow'},
+      {type:'text', id:'dialysateFlow', label:'Dialysate Flow'},
+      {type:'text', id:'rxDuration', label:'Duration'},
+      {type:'text', id:'ufGoal', label:'UF Goal'},
+      {type:'text', id:'heparin', label:'Heparin'},
+    ]
+  },
+  {
+    key:'monitoring', title:'During Dialysis Monitoring', eyebrow:'SECTION 09',
+    sub:'Readings logged roughly every 30 minutes during the session.',
+    fields:[
+      {type:'table', id:'monitoring', label:'Monitoring Log', full:true,
+        columns:[
+          {id:'time', label:'Time'},{id:'bp', label:'BP'},{id:'pulse', label:'Pulse'},
+          {id:'temp', label:'Temp'},{id:'spo2', label:'SpO₂'},{id:'uf', label:'UF'},
+          {id:'remarks', label:'Remarks'},{id:'nurse', label:'Nurse'}
+        ]}
+    ]
+  },
+  {
+    key:'complications', title:'Complications', eyebrow:'SECTION 10',
+    sub:'Any adverse events during the session and how they were managed.',
+    fields:[
+      {type:'checklist', id:'complications', label:'Complications', full:true,
+        options:['Hypotension','Hypertension','Cramps','Nausea','Bleeding','Fever','Arrhythmia','Access Failure']},
+      {type:'textarea', id:'management', label:'Management', full:true, isDescription:true},
+    ]
+  },
+  {
+    key:'postDialysis', title:'Post Dialysis Assessment', eyebrow:'SECTION 11',
+    sub:'Condition and outcome at the end of the session.',
+    fields:[
+      {type:'number', id:'weightAfter', label:'Weight After (kg)'},
+      {type:'text', id:'bp2', label:'BP'},
+      {type:'text', id:'pulse2', label:'Pulse'},
+      {type:'text', id:'fluidRemoved', label:'Fluid Removed'},
+      {type:'text', id:'condition', label:'Condition'},
+      {type:'textarea', id:'postAdvice', label:'Advice', full:true, isDescription:true},
+    ]
+  },
+  {
+    key:'medicines', title:'Medicines Given', eyebrow:'SECTION 12',
+    sub:'Drugs administered during or around this session.',
+    fields:[
+      {type:'table', id:'medicines', label:'Medicines', full:true,
+        columns:[
+          {id:'medicine', label:'Medicine'},{id:'dose', label:'Dose'},{id:'route', label:'Route'},
+          {id:'time', label:'Time'},{id:'by', label:'By'},{id:'remarks', label:'Remarks'}
+        ]}
+    ]
+  },
+  {
+    key:'billing', title:'Billing', eyebrow:'SECTION 13',
+    sub:'Charges and payment status for this visit.',
+    fields:[
+      {type:'number', id:'billDialysis', label:'Dialysis'},
+      {type:'number', id:'billMedicines', label:'Medicines'},
+      {type:'number', id:'billConsumables', label:'Consumables'},
+      {type:'number', id:'billLab', label:'Lab'},
+      {type:'number', id:'billDoctor', label:'Doctor'},
+      {type:'number', id:'billDiscount', label:'Discount'},
+      {type:'number', id:'billInsurance', label:'Insurance'},
+      {type:'number', id:'billFinal', label:'Final Amount'},
+      {type:'radio', id:'paymentStatus', label:'Payment', options:['Paid','Pending'], full:true},
+    ]
+  },
+  {
+    key:'nextPlan', title:'Next Dialysis Plan', eyebrow:'SECTION 14',
+    sub:'Scheduling and instructions for the patient until the next visit.',
+    fields:[
+      {type:'date', id:'nextDate', label:'Next Date'},
+      {type:'text', id:'nextShift', label:'Shift'},
+      {type:'text', id:'nextMachine', label:'Machine'},
+      {type:'text', id:'nextDoctor', label:'Doctor'},
+      {type:'textarea', id:'dietAdvice', label:'Diet Advice', full:true, isDescription:true},
+      {type:'textarea', id:'fluidRestriction', label:'Fluid Restriction', full:true, isDescription:true},
+    ]
+  },
+  {
+    key:'doctorNotes', title:'Doctor Notes', eyebrow:'SECTION 15',
+    sub:'Clinical assessment and treatment plan, signed by the attending doctor.',
+    fields:[
+      {type:'textarea', id:'clinicalAssessment', label:'Clinical Assessment', full:true, isDescription:true, tall:true},
+      {type:'textarea', id:'treatmentPlan', label:'Treatment Plan', full:true, isDescription:true, tall:true},
+      {type:'text', id:'doctorSignature', label:'Signature'},
+    ]
+  },
+  {
+    key:'nursingNotes', title:'Nursing Notes', eyebrow:'SECTION 16',
+    sub:'Pre / intra / post dialysis observations from nursing staff.',
+    fields:[
+      {type:'textarea', id:'nursingNotes', label:'Pre / Intra / Post Dialysis Notes', full:true, isDescription:true, tall:true},
+      {type:'text', id:'nurseSignature', label:'Signature'},
+    ]
+  },
+  {
+    key:'consent', title:'Consent', eyebrow:'SECTION 17',
+    sub:'Confirmation and signatures before/after the procedure.',
+    fields:[
+      {type:'checklist', id:'consent', label:'Consent', full:true,
+        options:['Dialysis Consent Obtained','Blood Transfusion Consent (if required)']},
+      {type:'text', id:'patientSignature', label:'Patient Signature'},
+      {type:'text', id:'relativeSignature', label:'Relative Signature'},
+      {type:'text', id:'witnessSignature', label:'Witness Signature'},
+    ]
+  },
+  { key:'review', title:'Review & Submit', eyebrow:'FINAL STEP', sub:'', fields:[], isReview:true }
+];
+
+const TOTAL = SECTIONS.length;
+let current = 0;
+const data = {}; // flat store: field id -> value ; checklists -> array ; tables -> array of row objects
+
+// init table stores
+data.monitoring = [{}];
+data.medicines = [{}];
+SECTIONS.forEach(s=>s.fields.forEach(f=>{
+  if(f.type==='checklist') data[f.id] = [];
+}));
+
+const cardHost = document.getElementById('cardHost');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const stepper = document.getElementById('stepper');
+const sectionLabel = document.getElementById('sectionLabel');
+const progressCount = document.getElementById('progressCount');
+const ecgTrace = document.getElementById('ecgTrace');
+const patientChip = document.getElementById('patientChip');
+const formSubtitle = document.getElementById('formSubtitle');
+
+function buildStepper(){
+  stepper.innerHTML = '';
+  SECTIONS.forEach((s,i)=>{
+    const dot = document.createElement('button');
+    dot.type='button';
+    dot.className = 'dot' + (i===current?' active':'') + (i<current?' done':'');
+    dot.title = s.title;
+    dot.addEventListener('click', ()=>{ if(i<=current || i===current+0){ /* allow jump to visited or next only via validation */ } if(i<current){ current=i; render(); } });
+    stepper.appendChild(dot);
+  });
+}
+
+function updateProgress(){
+  sectionLabel.textContent = `Section ${current+1} of ${TOTAL}: ${SECTIONS[current].title}`;
+  progressCount.textContent = `${current+1} / ${TOTAL}`;
+  const pct = current/(TOTAL-1);
+  const len = 1000;
+  ecgTrace.style.strokeDashoffset = String(Math.max(0, len - len*pct));
+  patientChip.innerHTML = `UHID — <b>${data.uhid || '—'}</b> · ${data.name || 'No name yet'}`;
+  formSubtitle.textContent = current===TOTAL-1 ? 'REVIEW & SUBMIT' : 'NEW CASE RECORD';
+}
+
+function fieldMarkup(f){
+  const val = data[f.id] ?? '';
+  const colClass = f.full ? 'field full' : 'field';
+  const tagHtml = f.isDescription ? '<span class="desc-tag">DESCRIPTION</span>' : (f.type==='checklist'?'<span class="check-tag">CHECKLIST</span>':'');
+
+  if(f.type==='text'||f.type==='number'||f.type==='date'||f.type==='time'||f.type==='tel'){
+    return `<div class="${colClass}">
+      <label for="${f.id}">${f.label}</label>
+      <input type="${f.type}" id="${f.id}" name="${f.id}" value="${escapeAttr(val)}">
+    </div>`;
+  }
+  if(f.type==='textarea'){
+    return `<div class="${colClass}">
+      <label for="${f.id}">${f.label} ${tagHtml}</label>
+      <textarea id="${f.id}" name="${f.id}" style="${f.tall?'min-height:130px;':''}">${escapeHtml(val)}</textarea>
+    </div>`;
+  }
+  if(f.type==='radio'){
+    return `<div class="${colClass}">
+      <label>${f.label}</label>
+      <div class="pillgroup">
+        ${f.options.map(opt=>`
+          <label class="pill">
+            <input type="radio" name="${f.id}" value="${opt}" ${val===opt?'checked':''}>
+            <span>${opt}</span>
+          </label>`).join('')}
+      </div>
+    </div>`;
+  }
+  if(f.type==='checklist'){
+    const arr = Array.isArray(val)?val:[];
+    return `<div class="${colClass}">
+      <label>${f.label} ${tagHtml}</label>
+      <div class="checklist" data-checklist="${f.id}">
+        ${f.options.map(opt=>`
+          <label class="chk ${arr.includes(opt)?'checked':''}">
+            <input type="checkbox" value="${opt}" ${arr.includes(opt)?'checked':''}>
+            <span>${opt}</span>
+          </label>`).join('')}
+      </div>
+    </div>`;
+  }
+  if(f.type==='table'){
+    const rows = data[f.id] && data[f.id].length ? data[f.id] : [{}];
+    return `<div class="${colClass}">
+      <label>${f.label}</label>
+      <table class="dyn-table" data-table="${f.id}">
+        <thead><tr>${f.columns.map(c=>`<th>${c.label}</th>`).join('')}<th></th></tr></thead>
+        <tbody>
+          ${rows.map((row,ri)=>`
+            <tr data-row="${ri}">
+              ${f.columns.map(c=>`<td><input type="text" data-col="${c.id}" value="${escapeAttr(row[c.id]||'')}"></td>`).join('')}
+              <td><button type="button" class="row-remove" data-remove="${ri}">✕</button></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      <button type="button" class="add-row-btn" data-addrow="${f.id}">+ Add row</button>
+    </div>`;
+  }
+  return '';
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function escapeAttr(s){ return String(s).replace(/"/g,'&quot;'); }
+
+function renderReview(){
+  let html = `
+    <p class="eyebrow">FINAL STEP</p>
+    <h2>Review &amp; Submit</h2>
+    <p class="sub">Check the summary below before saving this case record.</p>
+    <div class="success-banner">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#0F6E62" stroke-width="1.6"/><path d="M8 12.5L10.7 15L16 9" stroke="#0F6E62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p>All 17 sections of the case sheet are shown below in one place. Use <b>Back</b> or the dots above to jump back and edit anything before submitting.</p>
+    </div>`;
+
+  SECTIONS.slice(0,-1).forEach(s=>{
+    html += `<div class="review-block"><h3>${s.title}</h3><div class="review-grid">`;
+    s.fields.forEach(f=>{
+      if(f.type==='table'){
+        const rows = (data[f.id]||[]).filter(r=>Object.values(r).some(v=>v));
+        html += `<div class="review-item" style="grid-column:1/-1"><span class="k">${f.label}</span><span class="v">${rows.length? rows.length+' row(s) logged' : ''}</span></div>`;
+      } else if(f.type==='checklist'){
+        const arr = data[f.id]||[];
+        html += `<div class="review-item" style="grid-column:1/-1"><span class="k">${f.label}</span><span class="v">${arr.join(', ')}</span></div>`;
+      } else {
+        html += `<div class="review-item"><span class="k">${f.label}</span><span class="v">${escapeHtml(data[f.id]||'')}</span></div>`;
+      }
+    });
+    html += `</div></div>`;
+  });
+
+  html += `<div class="nav-row" style="margin-top:8px;">
+    <button type="button" class="btn btn-ghost" id="btnPrevReview">← Back</button>
+    <button type="button" class="btn btn-primary" id="btnSubmitFinal">✓ Save Case Record</button>
+  </div>`;
+  return html;
+}
+
+function render(){
+  const s = SECTIONS[current];
+  if(s.isReview){
+    cardHost.innerHTML = renderReview();
+    document.querySelector('.nav-row').style.display='none';
+    document.getElementById('btnPrevReview').addEventListener('click', ()=>{ current--; document.querySelector('.nav-row').style.display='flex'; render(); });
+    document.getElementById('btnSubmitFinal').addEventListener('click', submitCase);
+  } else {
+    document.querySelector('.nav-row').style.display='flex';
+    const gridClass = s.fields.some(f=>f.type==='table') ? 'grid' : (s.key==='exam'||s.key==='labs' ? 'grid cols-3' : 'grid');
+    cardHost.innerHTML = `
+      <p class="eyebrow">${s.eyebrow}</p>
+      <h2>${s.title}</h2>
+      <p class="sub">${s.sub}</p>
+      <div class="${gridClass}">
+        ${s.fields.map(fieldMarkup).join('')}
+      </div>
+    `;
+    attachFieldListeners(s);
+  }
+  btnPrev.disabled = current===0;
+  btnNext.textContent = current===TOTAL-2 ? 'Review →' : 'Continue →';
+  buildStepper();
+  updateProgress();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function attachFieldListeners(s){
+  s.fields.forEach(f=>{
+    if(f.type==='checklist'){
+      const wrap = cardHost.querySelector(`[data-checklist="${f.id}"]`);
+      wrap.querySelectorAll('.chk').forEach(chk=>{
+        chk.addEventListener('click', (e)=>{
+          const input = chk.querySelector('input');
+          // allow native toggle then sync
+          setTimeout(()=>{
+            const opt = input.value;
+            let arr = data[f.id] || [];
+            if(input.checked){ if(!arr.includes(opt)) arr.push(opt); chk.classList.add('checked'); }
+            else { arr = arr.filter(o=>o!==opt); chk.classList.remove('checked'); }
+            data[f.id] = arr;
+          },0);
+        });
+      });
+    } else if(f.type==='radio'){
+      cardHost.querySelectorAll(`input[name="${f.id}"]`).forEach(r=>{
+        r.addEventListener('change', ()=>{ data[f.id]=r.value; if(f.id==='uhid'||f.id==='name') updateProgress(); });
+      });
+    } else if(f.type==='table'){
+      syncTableListeners(f);
+    } else {
+      const el = cardHost.querySelector(`#${f.id}`);
+      el.addEventListener('input', ()=>{ data[f.id]=el.value; if(f.id==='uhid'||f.id==='name') updateProgress(); });
+    }
+  });
+}
+
+function syncTableListeners(f){
+  const table = cardHost.querySelector(`[data-table="${f.id}"]`);
+  table.querySelectorAll('tbody tr').forEach(tr=>{
+    const ri = Number(tr.dataset.row);
+    tr.querySelectorAll('input[data-col]').forEach(inp=>{
+      inp.addEventListener('input', ()=>{
+        data[f.id][ri] = data[f.id][ri] || {};
+        data[f.id][ri][inp.dataset.col] = inp.value;
+      });
+    });
+    tr.querySelector('.row-remove').addEventListener('click', ()=>{
+      data[f.id].splice(ri,1);
+      if(data[f.id].length===0) data[f.id]=[{}];
+      render();
+    });
+  });
+  const addBtn = cardHost.querySelector(`[data-addrow="${f.id}"]`);
+  addBtn.addEventListener('click', ()=>{
+    data[f.id].push({});
+    render();
+  });
+}
+
+btnNext.addEventListener('click', ()=>{
+  if(current < TOTAL-1){ current++; render(); }
+});
+btnPrev.addEventListener('click', ()=>{
+  if(current > 0){ current--; render(); }
+});
+
+function submitCase(){
+  cardHost.innerHTML = `
+    <div class="success-banner" style="margin-bottom:0;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#0F6E62" stroke-width="1.6"/><path d="M8 12.5L10.7 15L16 9" stroke="#0F6E62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p><b>Case record saved.</b> This is a front-end demo, so nothing is sent to a server — but the record for
+      <b>${escapeHtml(data.name||'this patient')}</b> (UHID ${escapeHtml(data.uhid||'—')}) has been captured across all 17 sections.
+      Refresh the page to start a new case.</p>
+    </div>`;
+  document.querySelector('.nav-row').style.display='none';
+  stepper.style.display='none';
+}
+
+render();
+</script>
+</body>
+</html>
